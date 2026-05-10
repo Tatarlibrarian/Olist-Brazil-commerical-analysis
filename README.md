@@ -130,7 +130,7 @@ Rscript r_visuals/survival_curve.R
 
 ## Full Report
 
-The compiled PDF report is available on the [Releases page](https://github.com/YOUR_USERNAME/olist-ecommerce-analysis/releases). Source files: `main.tex` (LaTeX) and `Final_Report.md` (Markdown).
+The compiled PDF report is available on the [Releases page](https://github.com/Tatarlibrarian/Olist-Brazil-commerical-analysis/releases). Source files: `main.tex` (LaTeX) and `Final_Report.md` (Markdown).
 
 ---
 
