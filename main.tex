@@ -1,0 +1,218 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{geometry}
+\geometry{a4paper, margin=1in}
+\usepackage{hyperref}
+\usepackage{float}
+\usepackage{booktabs}
+
+\title{End-to-End E-Commerce Behavior Analysis Pipeline \\ \large Olist Brazilian E-Commerce Dataset | 2026}
+\author{}
+\date{}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\newpage
+
+\section{Introduction}
+
+\subsection{Project Background}
+A brand entering an unfamiliar market cannot rely on assumptions: it must understand who buys, from whom, and where delivery succeeds or fails before allocating resources. This project explores the dynamics of the Brazilian e-commerce market using the Olist dataset to derive actionable insights regarding seller dynamics, delivery logistics, and customer behavior. 
+
+\subsection{Research Questions}
+\begin{itemize}
+    \item How is revenue distributed among sellers, and do top sellers offer better service?
+    \item What are the major drop-off points in the customer purchase funnel?
+    \item How does the payment method or geographic location impact delivery times and success rates?
+    \item What distinct behavioral profiles exist among the platform's customers?
+\end{itemize}
+
+\subsection{Dataset Overview}
+\begin{itemize}
+    \item \textbf{Source:} Olist Brazilian E-Commerce Public Dataset (Kaggle)
+    \item \textbf{Size:} $\sim$100K orders across 9 relational tables
+    \item \textbf{Time period:} 2016--2018
+\end{itemize}
+
+\subsection{Report Structure}
+This report is divided into four modules: Data Quality \& Geographic Standardisation, Pareto \& Seller Analysis, Purchase Funnel \& Survival Analysis, and Customer Segmentation \& Geographic Mapping, culminating in integrated business recommendations.
+
+\section{Data Architecture \& Methodology}
+
+\subsection{Relational Schema}
+The dataset consists of multiple relational tables: orders, items, payments, reviews, customers, sellers, products, and geolocation data. These are linked via unique keys like \texttt{order\_id}, \texttt{customer\_id}, and \texttt{seller\_id}.
+
+\subsection{Analytical Pipeline Overview}
+\begin{enumerate}
+    \item \textbf{Module 1}: Data cleaning, standardizing messy geographic text inputs, and identifying patterns in missing delivery records.
+    \item \textbf{Module 2}: Seller revenue concentration analysis (Lorenz curve) and tier-based profiling.
+    \item \textbf{Module 3}: Funnel reconstruction and Kaplan-Meier survival analysis on delivery times.
+    \item \textbf{Module 4}: K-means clustering over PCA-reduced features to segment buyers, followed by geographic mapping.
+\end{enumerate}
+
+\subsection{Tools \& Libraries}
+\begin{itemize}
+    \item \textbf{Python}: pandas, numpy, scipy, scikit-learn, lifelines, plotly, geopandas, matplotlib, seaborn
+    \item \textbf{R}: ggplot2, survival, survminer, scales, dplyr
+\end{itemize}
+
+\section{Module 1: Data Quality \& Geographic Standardisation}
+
+\subsection{Data Quality Audit}
+Raw datasets were screened for null values. While most identifiers were complete, \texttt{order\_delivered\_customer\_date} and review comments showed significant missingness. A missing heatmap was generated to inspect null patterns across orders.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{outputs/fig1_missing_heatmap.png}
+    \caption{Missing Heatmap across datasets.}
+\end{figure}
+
+\subsection{Geographic Label Standardisation}
+Raw user-entered city labels contained noisy variations and different encodings.
+\begin{itemize}
+    \item \textbf{Unicode Normalisation:} Standardised via NFKD normalisation.
+    \item \textbf{Reverse Geocoding:} Mapped exact coordinates to authoritative city/state names (where available).
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{outputs/fig2_city_normalisation.png}
+    \caption{City Normalisation reductions in unique labels.}
+\end{figure}
+
+\subsection{Missing Not At Random (MNAR) Analysis}
+\subsubsection{Hypothesis \& Findings}
+We suspected missing delivery dates were Missing Not At Random (MNAR). Using Haversine distance estimation, a point-biserial correlation confirmed ($p < 0.001$) that undelivered orders cluster in remote regions with longer estimated shipping distances.
+
+\subsubsection{Geographic Distribution of Missing Data}
+Analysis utilizing Wilson confidence intervals identified states with delivery date missingness significantly different from the overall average. Northern states generally showed higher failure rates.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{outputs/fig3_missingness_by_state.png}
+    \caption{Missingness Rate by State.}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{outputs/fig4_mnar_map.png}
+    \caption{MNAR Geographic Distribution Map.}
+\end{figure}
+
+\section{Module 2: Pareto \& Seller Analysis}
+
+\subsection{Seller GMV Concentration}
+We calculated the cumulative share of Gross Merchandise Value (GMV) by cumulative percentage of sellers. The resulting Lorenz curve yielded a Gini coefficient of approximately 0.65. The top $\sim$10\% of sellers generate $\sim$60\% of total GMV, confirming a strong Pareto-like concentration.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{outputs/lorenz_curve.png}
+    \caption{Lorenz Curve for Seller GMV (R Visual).}
+\end{figure}
+
+\subsection{Seller Tier Profiling}
+Despite generating the lion's share of revenue, top-tier sellers showed no meaningful ``quality premium'' in review scores compared to mid-tier or long-tail sellers. Scale and service quality are essentially decoupled on this platform.
+
+\subsection{Buyer Repeat Purchase Analysis}
+Less than 5\% of customers made a repeat purchase, rendering the platform heavily skewed toward acquisition rather than retention.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{outputs/fig6_repeat_buyers.png}
+    \caption{Ratio of One-Time vs Repeat Buyers.}
+\end{figure}
+
+\section{Module 3: Purchase Funnel \& Survival Analysis}
+
+\subsection{Funnel Reconstruction}
+The end-to-end purchase lifecycle was modeled as a 5-stage funnel. Delivery represents the dominant drop-off risk, with notable abandonment or failure happening post-approval.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{outputs/fig7_funnel_plotly.png}
+    \caption{5-Stage Purchase Funnel.}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{outputs/fig8_waterfall.png}
+    \caption{Waterfall chart of Funnel Drop-offs.}
+\end{figure}
+
+\subsection{Kaplan-Meier Survival Analysis}
+Using `delivery to customer' as the event and `order approval to event' as the duration, we fitted Kaplan-Meier curves. Orders paid via `boleto' (bank slip) take statistically longer to deliver than credit card orders (confirmed via multivariate log-rank test, $p < 0.001$).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{outputs/survival_curve.png}
+    \caption{Kaplan-Meier Survival Curve by Payment Type (R Visual).}
+\end{figure}
+
+\subsection{Regional Delivery Performance}
+A forest plot mapping 30-day delivery success rates across states (with Wilson CIs) demonstrated that northern states suffer from success rates significantly below the national average.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{outputs/fig10_forest_plot.png}
+    \caption{Forest Plot: 30-Day Delivery Success Rate by State.}
+\end{figure}
+
+\section{Module 4: Customer Segmentation \& Geographic Mapping}
+
+\subsection{Dimensionality Reduction (PCA)}
+Based on 7 engineered RFM-adjacent features, data was scaled and fed into PCA. A scree plot identified the optimal number of components to retain.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{outputs/fig11_scree.png}
+    \caption{Scree Plot for PCA.}
+\end{figure}
+
+\subsection{K-Means Clustering}
+Using elbow and silhouette score methods, $k=4$ was selected as the optimal cluster count. We identified four behavioral archetypes:
+\begin{enumerate}
+    \item High-Value Repeat Buyers
+    \item Price-Sensitive One-Time Buyers
+    \item Category Explorers
+    \item Passive Buyers
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{outputs/fig12_elbow_silhouette.png}
+    \caption{Elbow \& Silhouette Plot for K-Means.}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{outputs/fig13_pca_clusters.png}
+    \caption{PCA Clusters Scatter Plot.}
+\end{figure}
+
+\subsection{Geographic Distribution}
+A choropleth map was rendered indicating the dominant behavioral segment by Brazilian state. States like SP/RJ show a diverse mix dominated by typical buyers, while northern remote states skew heavily toward the price-sensitive segment.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth]{outputs/fig14_choropleth.png}
+    \caption{Choropleth Map of Dominant Customer Segment.}
+\end{figure}
+
+\section{Integrated Findings \& Recommendations}
+
+\subsection{Partner Selection}
+Focus partnership integration on the top 10\%--15\% tier of sellers capable of driving volume, but enforce strict Service Level Agreements (SLAs)---as scale currently guarantees volume, not quality.
+
+\subsection{Channel Strategy}
+Incentivize Credit Card payments over Boleto, as Boletos systematically delay dispatch and fulfillment, increasing customer friction and the risk of drop-off.
+
+\subsection{Geographic Sequencing}
+Prioritize market entry and localization efforts in the Southeast and South (SP, RJ, MG) where infrastructure is mature, delivery success rates are robust, and customer density is highest. Avoid heavy un-subsidized entry in the North until logistics networks stabilize.
+
+\section{Conclusion}
+Combining geospatial analytics, survival modeling, and unsupervised machine learning, this pipeline highlights that scaling in Brazilian e-commerce is highly dependent on surmounting logistical barriers. The outputs---cleansed datasets and actionable visualizations---serve as a strategic blueprint for prioritizing investments, sellers, and markets.
+
+\end{document}

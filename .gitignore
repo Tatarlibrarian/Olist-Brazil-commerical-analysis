@@ -1,0 +1,29 @@
+# ── IDE & Tools ─────────────────────────────────────────────────────────────
+.vscode/
+.claude/
+*.log
+Rplots.pdf
+
+# ── Python ──────────────────────────────────────────────────────────────────
+__pycache__/
+*.pyc
+*.pyo
+.ipynb_checkpoints/
+
+# ── R ───────────────────────────────────────────────────────────────────────
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+
+# ── Large / intermediate data (not needed for portfolio display) ────────────
+outputs/olist_cleaned.csv
+
+# ── Draft / internal docs ──────────────────────────────────────────────────
+olist_project_prompt.md
+report_outline.md
+olist-ecommerce-analysis/
+
+# ── OS ──────────────────────────────────────────────────────────────────────
+Thumbs.db
+.DS_Store
