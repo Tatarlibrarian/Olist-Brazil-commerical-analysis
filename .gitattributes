@@ -1,0 +1,8 @@
+# ── Exclude data & outputs from GitHub language stats ───────────────────────
+data/*               linguist-vendored
+outputs/*            linguist-vendored
+
+# ── Classify languages for better visibility ────────────────────────────────
+*.R                  linguist-language=R
+*.tex                linguist-language=TeX
+*.ipynb              linguist-detectable=true
